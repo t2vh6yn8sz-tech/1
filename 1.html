@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<title>生日礼物 🌌</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    background: black;
+}
+
+/* 最终文字 */
+#text {
+    position: absolute;
+    top: 45%;
+    width: 100%;
+    text-align: center;
+    font-size: 40px;
+    color: gold;
+    opacity: 0;
+    transition: 2s;
+}
+</style>
+</head>
+
+<body>
+
+<canvas id="c"></canvas>
+<div id="text">生日快乐 🎂<br>天天开心 ✨</div>
+
+<audio id="music" src="https://www.bensound.com/bensound-music/bensound-romantic.mp3"></audio>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+/* 🌌 粒子 */
+let particles = [];
+
+/* ⭐ 初始化随机星星 */
+for (let i = 0; i < 800; i++) {
+    particles.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        tx: 0,
+        ty: 0,
+        vx: 0,
+        vy: 0
+    });
+}
+
+/* 🎯 生成“小冯”像素点 */
+function getTextPoints() {
+    let off = document.createElement("canvas");
+    let octx = off.getContext("2d");
+
+    off.width = 600;
+    off.height = 200;
+
+    octx.fillStyle = "white";
+    octx.font = "bold 120px Microsoft YaHei";
+    octx.fillText("小冯", 50, 140);
+
+    let data = octx.getImageData(0, 0, off.width, off.height).data;
+    let points = [];
+
+    for (let y = 0; y < off.height; y += 4) {
+        for (let x = 0; x < off.width; x += 4) {
+            let index = (y * off.width + x) * 4;
+            if (data[index] > 200) {
+                points.push({
+                    x: x + canvas.width/2 - 300,
+                    y: y + canvas.height/2 - 100
+                });
+            }
+        }
+    }
+    return points;
+}
+
+let textPoints = getTextPoints();
+
+/* 🚀 触发聚合 */
+let formed = false;
+
+canvas.onclick = () => {
+    if (!formed) {
+        formed = true;
+
+        // 给粒子分配目标点
+        for (let i = 0; i < particles.length; i++) {
+            let p = particles[i];
+            let target = textPoints[i % textPoints.length];
+            p.tx = target.x;
+            p.ty = target.y;
+        }
+
+        // 音乐渐入
+        let music = document.getElementById("music");
+        music.volume = 0;
+        music.play();
+
+        let v = 0;
+        let fade = setInterval(() => {
+            v += 0.05;
+            music.volume = v;
+            if (v >= 1) clearInterval(fade);
+        }, 200);
+
+        // 最终祝福出现
+        setTimeout(()=>{
+            document.getElementById("text").style.opacity = 1;
+        }, 2500);
+    }
+};
+
+/* 🌠 流星 */
+let meteors = [];
+setInterval(()=>{
+    meteors.push({
+        x: Math.random()*canvas.width,
+        y: 0,
+        vx: -6,
+        vy: 6,
+        life: 80
+    });
+},1500);
+
+function drawMeteor(){
+    ctx.strokeStyle="white";
+    for(let m of meteors){
+        ctx.beginPath();
+        ctx.moveTo(m.x,m.y);
+        ctx.lineTo(m.x+20,m.y-20);
+        ctx.stroke();
+
+        m.x+=m.vx;
+        m.y+=m.vy;
+        m.life--;
+    }
+    meteors=meteors.filter(m=>m.life>0);
+}
+
+/* ✨ 动画 */
+function animate() {
+    ctx.fillStyle = "rgba(0,0,0,0.2)";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "white";
+
+    for (let p of particles) {
+
+        if (formed) {
+            // 向目标移动（缓动）
+            p.vx += (p.tx - p.x) * 0.02;
+            p.vy += (p.ty - p.y) * 0.02;
+            p.vx *= 0.92;
+            p.vy *= 0.92;
+
+            p.x += p.vx;
+            p.y += p.vy;
+        } else {
+            // 漂浮效果
+            p.y += Math.sin(Date.now()/500 + p.x)*0.3;
+        }
+
+        ctx.fillRect(p.x, p.y, 2, 2);
+    }
+
+    drawMeteor();
+
+    requestAnimationFrame(animate);
+}
+
+animate();
+</script>
+
+</body>
+</html>
